@@ -4,9 +4,8 @@ from datetime import datetime, time, timedelta
 
 import pandas as pd
 import pytest
+from django.conf import settings
 from django.utils import timezone
-
-from procat.settings.settings import TIME_ZONE
 
 
 def test_update_timeseries():
@@ -97,9 +96,9 @@ def test_get_effort_timeseries(
     n_entries = ts.value_counts()[project.fte().iloc[0]]
 
     # get intersecting dates
-    project_days = pd.date_range(start_date, end_date, tz=TIME_ZONE)
+    project_days = pd.date_range(start_date, end_date, tz=settings.TIME_ZONE)
     plot_days = pd.date_range(
-        plot_start_date.date(), plot_end_date.date(), tz=TIME_ZONE
+        plot_start_date.date(), plot_end_date.date(), tz=settings.TIME_ZONE
     )
     n_days = len(project_days.intersection(plot_days))
     assert n_entries == n_days

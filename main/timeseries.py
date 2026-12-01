@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta
 from typing import cast
 
 import pandas as pd
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import (
     DurationField,
@@ -16,8 +17,6 @@ from django.db.models import (
     Window,
 )
 from django.db.models.functions import Coalesce, Lead
-
-from procat.settings.settings import TIME_ZONE, TZ, WORKING_DAYS
 
 from . import models
 
@@ -51,7 +50,7 @@ def update_timeseries(
         start=object.start_date,
         end=object.end_date,  # type: ignore[union-attr]
         inclusive="left",
-        tz=TIME_ZONE,
+        tz=settings.TIME_ZONE,
     )
     # get intersection between the Model dates and the plotting dates
     index = timeseries.index.intersection(object_dates)
@@ -74,7 +73,7 @@ def get_effort_timeseries(
         Pandas series of aggregated effort with date range as index.
     """
     dates = pd.date_range(
-        pd.Timestamp(start_date.date()), pd.Timestamp(end_date.date()), tz=TZ
+        pd.Timestamp(start_date.date()), pd.Timestamp(end_date.date()), tz=settings.TZ
     )
 
     # filter Projects to ensure dates exist and overlap with timeseries dates
@@ -108,7 +107,10 @@ def get_internal_effort_timeseries(
         Pandas Series containing internal effort timeseries data.
     """
     dates = pd.date_range(
-        pd.Timestamp(start_date), pd.Timestamp(end_date), inclusive="left", tz=TIME_ZONE
+        pd.Timestamp(start_date),
+        pd.Timestamp(end_date),
+        inclusive="left",
+        tz=settings.TIME_ZONE,
     )
     # filter Projects to ensure dates exist and overlap with timeseries dates
     projects = list(
@@ -144,7 +146,10 @@ def get_team_members_timeseries(
         The number of active team members with capacity above zero over the time period.
     """
     dates = pd.bdate_range(
-        pd.Timestamp(start_date), pd.Timestamp(end_date), inclusive="left", tz=TIME_ZONE
+        pd.Timestamp(start_date),
+        pd.Timestamp(end_date),
+        inclusive="left",
+        tz=settings.TIME_ZONE,
     )
 
     capacities = list(
@@ -188,7 +193,7 @@ def get_capacity_timeseries(start_date: datetime, end_date: datetime) -> pd.Data
         pd.Timestamp(start_date).date(),
         pd.Timestamp(end_date).date(),
         inclusive="left",
-        tz=TIME_ZONE,
+        tz=settings.TIME_ZONE,
     )
     capacities = pd.DataFrame(index=dates)
 
@@ -221,7 +226,7 @@ def get_allocation_timeseries(
         pd.Timestamp(start_date).date(),
         pd.Timestamp(end_date).date(),
         inclusive="left",
-        tz=TIME_ZONE,
+        tz=settings.TIME_ZONE,
     )
     allocations = {}
 
@@ -264,7 +269,7 @@ def get_cost_recovery_timeseries(
         monthly totals.
     """
     date_range = pd.bdate_range(
-        start=dates[0][0], end=dates[-1][1], inclusive="both", tz=TIME_ZONE
+        start=dates[0][0], end=dates[-1][1], inclusive="both", tz=settings.TIME_ZONE
     )
     # initialize timeseries
     timeseries = pd.Series(0.0, index=date_range)
@@ -275,10 +280,10 @@ def get_cost_recovery_timeseries(
     for month in dates:
         # record charge total for the month
         month_dates = pd.bdate_range(
-            start=month[0], end=month[1], inclusive="both", tz=TIME_ZONE
+            start=month[0], end=month[1], inclusive="both", tz=settings.TIME_ZONE
         )
         n_working_days = round(
-            (pd.Timestamp(month[0]).days_in_month / 365) * WORKING_DAYS
+            (pd.Timestamp(month[0]).days_in_month / 365) * settings.WORKING_DAYS
         )
         monthly_charges = models.MonthlyCharge.objects.filter(date=month[0])
         monthly_total = monthly_charges.aggregate(Sum("amount"))["amount__sum"]
@@ -286,8 +291,8 @@ def get_cost_recovery_timeseries(
 
         # calculate the total time entries for the month, and work out the time logged
         # (recovered) per day across all projects
-        start_time = datetime.combine(month[0], time(0, 0), tzinfo=TZ)
-        end_time = datetime.combine(month[1], time(0, 0), tzinfo=TZ)
+        start_time = datetime.combine(month[0], time(0, 0), tzinfo=settings.TZ)
+        end_time = datetime.combine(month[1], time(0, 0), tzinfo=settings.TZ)
         entries = (
             models.TimeEntry.objects.filter(
                 start_time__gte=start_time, start_time__lt=end_time

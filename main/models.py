@@ -8,19 +8,13 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, cast
 
 import pandas as pd
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
-
-from procat.settings.settings import (
-    EFFORT_LEFT_THRESHOLD,
-    TZ,
-    WEEKS_LEFT_THRESHOLD,
-    WORKING_DAYS,
-)
 
 from .models_utils import Warning
 
@@ -434,7 +428,7 @@ class Project(Warning, models.Model):
             if self.status == "Active" and (maint_phase := self.maintenance_phase()):
                 time_entries = time_entries.filter(
                     start_time__lt=datetime.combine(
-                        maint_phase.start_date, time(0, 0), tzinfo=TZ
+                        maint_phase.start_date, time(0, 0), tzinfo=settings.TZ
                     )
                 )
 
@@ -447,7 +441,7 @@ class Project(Warning, models.Model):
             return None
         time_entries = self.timeentry_set.filter(
             start_time__gte=datetime.combine(
-                maint_phase.start_date, time(0, 0), tzinfo=TZ
+                maint_phase.start_date, time(0, 0), tzinfo=settings.TZ
             )
         )
         hours_logged = get_logged_hours(time_entries)[0]
@@ -475,7 +469,7 @@ class Project(Warning, models.Model):
 
         assert self.lead and hasattr(self.lead, "email")
 
-        for threshold in sorted(EFFORT_LEFT_THRESHOLD):
+        for threshold in sorted(settings.EFFORT_LEFT_THRESHOLD):
             if self.percent_effort_left is None or self.percent_effort_left > threshold:
                 continue
 
@@ -497,7 +491,7 @@ class Project(Warning, models.Model):
             check = True
             break
 
-        for threshold in sorted(WEEKS_LEFT_THRESHOLD):
+        for threshold in sorted(settings.WEEKS_LEFT_THRESHOLD):
             if self.weeks_to_deadline is None or self.weeks_to_deadline[1] > threshold:
                 continue
 
@@ -531,7 +525,7 @@ class Project(Warning, models.Model):
             # `start_date`/`end_date` are an inclusive calendar range (both days
             # count towards the project), hence the `+ 1`.
             days = (self.end_date - self.start_date).days + 1
-            return (days / 365) * WORKING_DAYS
+            return (days / 365) * settings.WORKING_DAYS
         return None
 
     def fte(  # type: ignore[explicit-any]
@@ -557,7 +551,7 @@ class Project(Warning, models.Model):
         timerange = (
             timerange
             if timerange is not None
-            else pd.date_range(start=self.start_date, end=self.end_date, tz=TZ)
+            else pd.date_range(start=self.start_date, end=self.end_date, tz=settings.TZ)
         )
         if self.phases.exists():
             return cast(  # type: ignore[explicit-any]
@@ -595,7 +589,7 @@ class Project(Warning, models.Model):
 
         # Actual excess full time equivalent needed to use those days over the time left
         excess_fte = days_to_fte(now.date(), self.end_date, excess_left)
-        output.loc[now : pd.Timestamp(self.end_date, tz=TZ)] = excess_fte
+        output.loc[now : pd.Timestamp(self.end_date, tz=settings.TZ)] = excess_fte
 
         return output
 
@@ -1207,12 +1201,14 @@ class FullTimeEquivalent(models.Model):
             idx = timerange.copy()
             output = pd.Series(0.0, index=idx)
             output.loc[
-                pd.Timestamp(self.start_date, tz=TZ) : pd.Timestamp(
-                    self.end_date, tz=TZ
+                pd.Timestamp(self.start_date, tz=settings.TZ) : pd.Timestamp(
+                    self.end_date, tz=settings.TZ
                 )
             ] = self.value
         else:
-            idx = pd.date_range(start=self.start_date, end=self.end_date, tz=TZ)
+            idx = pd.date_range(
+                start=self.start_date, end=self.end_date, tz=settings.TZ
+            )
             output = pd.Series(self.value, index=idx)
 
         return output
