@@ -5,14 +5,13 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import Any, cast
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.management import create_permissions
 from django.db.models import Case, When
 from django.db.models.query import QuerySet
 from django.utils import timezone
 from django.utils.safestring import SafeString, mark_safe
-
-from procat.settings.settings import TZ, WORKING_DAYS
 
 from . import models
 from .models import Funding, Project, TimeEntry
@@ -133,7 +132,9 @@ def get_current_and_last_month(
     if date is None:
         date = timezone.now()
 
-    current_month_start = datetime(year=date.year, month=date.month, day=1, tzinfo=TZ)
+    current_month_start = datetime(
+        year=date.year, month=date.month, day=1, tzinfo=settings.TZ
+    )
     last_month_start = (current_month_start - timedelta(days=1)).replace(day=1)
 
     last_month_name = last_month_start.strftime("%B")
@@ -301,7 +302,7 @@ def days_to_fte(start_date: date, end_date: date, days: float) -> float:
         over the period from `start_date` to `end_date`.
     """
     date_difference = (end_date - start_date).total_seconds() / SECONDS_PER_DAY
-    working_days_in_period = date_difference * WORKING_DAYS / 365
+    working_days_in_period = date_difference * settings.WORKING_DAYS / 365
     return float(days / working_days_in_period)
 
 
@@ -322,7 +323,7 @@ def fte_to_days(start_date: date, end_date: date, fte: float) -> float:
         the period from `start_date` to `end_date`.
     """
     date_difference = (end_date - start_date).total_seconds() / SECONDS_PER_DAY
-    working_days_in_period = date_difference * WORKING_DAYS / 365
+    working_days_in_period = date_difference * settings.WORKING_DAYS / 365
     return float(fte * working_days_in_period)
 
 
