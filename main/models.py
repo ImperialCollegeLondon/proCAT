@@ -372,6 +372,15 @@ class Project(Warning, models.Model):
         return None
 
     @property
+    def total_funding(self) -> float:
+        """Provide the total funding available to the project.
+
+        Returns:
+            The sum of all funding budgets, or 0.0 if no funding exists.
+        """
+        return float(sum(funding.budget for funding in self.funding_source.all()))
+
+    @property
     def total_funding_left(self) -> float | None:
         """Provide the total funding left after deducting confirmed charges.
 
