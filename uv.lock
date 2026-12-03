@@ -1807,14 +1807,14 @@ base-url = [
 
 [[package]]
 name = "pytest-playwright-axe"
-version = "4.14.0"
+version = "4.14.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pytest-playwright", extra = ["base-url"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8c/ac/19d66cc0cd60a6668cd097c12dd89fe9663d62e8cb4e7977a6f01dd47303/pytest_playwright_axe-4.14.0.tar.gz", hash = "sha256:1e2744fe8b7a21e3ed77be6bd08036322167a9202c82139f3332c385f63e1b4d", size = 902368, upload-time = "2026-10-13T19:58:16.529Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/d8/52cf5a22e055538d3d8c8b7feef46dc5f6f70c5fee968962d9ada0c6beaa/pytest_playwright_axe-4.14.1.tar.gz", hash = "sha256:8717b66946ad81c8410aff9a99493a1bd4e4c191e609c55aad96409d46b13754", size = 903843, upload-time = "2026-11-27T09:52:20.763Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/83/ab690c2a06ea90d24e3f6978c9f7ee06391ffa6462f28b5119acd1ab2d62/pytest_playwright_axe-4.14.0-py3-none-any.whl", hash = "sha256:b8eed34ac17e1c1094983eaef97687e65b3e0c5a0de0257b8b34cc05430a07ca", size = 490650, upload-time = "2026-10-13T19:58:14.724Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/69/3814ca6571d1315cba64c44784675f5f05955747d024e98b75be347da5f1/pytest_playwright_axe-4.14.1-py3-none-any.whl", hash = "sha256:f572c5f6183c934159038e1d93bfd42ed3884836fb219c5e26d7034977867660", size = 492129, upload-time = "2026-11-27T09:52:18.69Z" },
 ]
 
 [[package]]
