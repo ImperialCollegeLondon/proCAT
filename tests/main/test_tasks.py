@@ -102,7 +102,7 @@ def test_process_time_logged_summary_sends_email(user, project):
             f"time.\n\n"
             f"If you have more time to log for April, please do so by the 10th "
             f"of\n"
-            f"May in [Clockify](https://clockify.me/).\n\n"
+            f"May in Kimai: https://rse02.rcs.ic.ac.uk/\n\n"
             f"Best wishes,\nProCAT\n"
         )
 
@@ -178,7 +178,7 @@ def test_process_time_logged_summary_multiple_projects(user, department):
             f"time.\n\n"
             f"If you have more time to log for April, please do so by the 10th "
             f"of\n"
-            f"May in [Clockify](https://clockify.me/).\n\n"
+            f"May in Kimai: https://rse02.rcs.ic.ac.uk/\n\n"
             f"Best wishes,\nProCAT\n"
         )
 
