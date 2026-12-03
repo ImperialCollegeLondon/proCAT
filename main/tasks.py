@@ -95,7 +95,7 @@ This is your monthly summary of project work. In {last_month_name} you have logg
 You have invested on project work approximately {percentage}% of your time.
 
 If you have more time to log for {last_month_name}, please do so by the 10th of
-{current_month_name} in [Clockify](https://clockify.me/).
+{current_month_name} in Kimai: https://rse02.rcs.ic.ac.uk/
 
 Best wishes,
 ProCAT
