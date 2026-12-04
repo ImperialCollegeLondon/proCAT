@@ -822,7 +822,7 @@ def _actual_days_charged(  # type: ignore[explicit-any]
         project.funding_source.all().values("budget", "daily_rate")
     )
     weighted_daily_rate = (
-    float((budget["budget"] * budget["daily_rate"]).sum()) / project.total_funding
+        float((budget["budget"] * budget["daily_rate"]).sum()) / project.total_funding
     )
     charges = charges / weighted_daily_rate
 
