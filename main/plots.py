@@ -821,9 +821,10 @@ def _actual_days_charged(  # type: ignore[explicit-any]
     budget = pd.DataFrame.from_records(
         project.funding_source.all().values("budget", "daily_rate")
     )
-    total_budget = budget["budget"].sum()
-    weighted_daily_rate = (budget["budget"] * budget["daily_rate"]).sum() / total_budget
-    charges = charges / float(weighted_daily_rate)
+    weighted_daily_rate = (
+        float((budget["budget"] * budget["daily_rate"]).sum()) / project.total_funding
+    )
+    charges = charges / weighted_daily_rate
 
     return charges
 
