@@ -414,6 +414,28 @@ class TestProject:
         assert project.days_left == pytest.approx((left, left / phase1.days * 100))
 
     @pytest.mark.django_db
+    def test_total_funding(self, project, analysis_code, funding_body):
+        """Test the total_funding method."""
+        from main import models
+
+        assert project.total_funding == 0.0
+
+        for budget in (1000.00, 500.50):
+            models.Funding.objects.create(
+                project=project,
+                source="External",
+                funding_body=funding_body,
+                cost_centre="centre",
+                activity="G12345",
+                analysis_code=analysis_code,
+                expiry_date=timezone.now().date() + timedelta(days=42),
+                budget=budget,
+                daily_rate=200.00,
+            )
+
+        assert project.total_funding == 1500.50
+
+    @pytest.mark.django_db
     def test_total_funding_left(self, project, analysis_code, funding_body):
         """Test the total_funding_left method."""
         from main import models
