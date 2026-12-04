@@ -41,9 +41,7 @@ def get_funding_per_department(projects: list[models.Project]) -> dict[str, floa
     """
     funding_per_department: dict[str, float] = defaultdict(float)
     for project in projects:
-        funding_per_department[project.department.name] += float(
-            sum([funding.budget for funding in project.funding_source.all()])
-        )
+        funding_per_department[project.department.name] += project.total_funding
     return funding_per_department
 
 
@@ -58,9 +56,7 @@ def get_funding_per_faculty(projects: list[models.Project]) -> dict[str, float]:
     """
     funding_per_faculty: dict[str, float] = defaultdict(float)
     for project in projects:
-        funding_per_faculty[project.department.faculty] += float(
-            sum([funding.budget for funding in project.funding_source.all()])
-        )
+        funding_per_faculty[project.department.faculty] += project.total_funding
     return funding_per_faculty
 
 
