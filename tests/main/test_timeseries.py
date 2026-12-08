@@ -205,6 +205,32 @@ def test_get_team_members_timeseries(user, django_user_model):
 
 
 @pytest.mark.django_db
+def test_get_team_members_timeseries_handover(user):
+    """A user changing capacity is counted once, also on the handover day."""
+    from main import models, timeseries
+
+    today = timezone.now().date()
+    handover = today + timedelta(7)
+    models.Capacity.objects.create(user=user, value=0.5, start_date=today)
+    models.Capacity.objects.create(user=user, value=0.7, start_date=handover)
+
+    plot_start_date = timezone.now() - timedelta(7)
+    plot_end_date = timezone.now() + timedelta(28)
+    # Make sure the last day of the window is a business day, so it is in the series
+    while plot_end_date.weekday() > 4:
+        plot_end_date -= timedelta(1)
+
+    ts = timeseries.get_team_members_timeseries(plot_start_date, plot_end_date)
+    dates = ts.index.tz_localize(None).normalize()
+
+    assert ts.index[-1].date() == plot_end_date.date()
+    assert all(ts[dates < pd.Timestamp(today)] == 0)
+    assert all(ts[dates >= pd.Timestamp(today)] == 1)
+    if handover.weekday() < 5:
+        assert ts[dates == pd.Timestamp(handover)].iloc[0] == 1
+
+
+@pytest.mark.django_db
 def test_get_capacity_timeseries(user):
     """Test the get_capacity_timeseries function."""
     from main import models, timeseries
@@ -220,7 +246,46 @@ def test_get_capacity_timeseries(user):
     assert isinstance(ts, pd.DataFrame)
     aggregate = ts.sum(axis=1)
     assert aggregate.value_counts()[capacity_A.value] == 7
-    assert aggregate.value_counts()[capacity_B.value] == 21
+    # The window is closed, so it has 29 days
+    assert aggregate.value_counts()[capacity_B.value] == 22
+
+
+@pytest.mark.django_db
+def test_plot_windows_are_closed_and_consistent(user, project):
+    """All timeseries over the same window have the same index, ends included.
+
+    Regression test for #901: the effort timeseries had one day more than the rest.
+    """
+    from main import models, timeseries
+
+    plot_start_date = timezone.now()
+    plot_end_date = plot_start_date + timedelta(28)
+    models.Capacity.objects.create(
+        user=user, value=0.5, start_date=plot_start_date.date()
+    )
+    models.Funding.objects.create(project=project, source="Internal", budget=1000.00)
+    models.Allocation.objects.create(
+        project=project,
+        user=user,
+        start_date=plot_start_date,
+        end_date=plot_end_date,
+        value=0.5,
+    )
+
+    effort = timeseries.get_effort_timeseries(plot_start_date, plot_end_date)
+    internal = timeseries.get_internal_effort_timeseries(plot_start_date, plot_end_date)
+    capacity = timeseries.get_capacity_timeseries(plot_start_date, plot_end_date)
+    allocation = timeseries.get_allocation_timeseries(plot_start_date, plot_end_date)
+
+    expected = pd.date_range(
+        plot_start_date.date(), plot_end_date.date(), tz=settings.TIME_ZONE
+    )
+    assert len(expected) == 29
+    assert capacity.index.equals(expected)
+    assert allocation[str(user)].index.equals(expected)
+    assert effort.index.equals(expected)
+    assert internal.index.equals(expected)
+    assert capacity.index[-1].date() == plot_end_date.date()
 
 
 @pytest.mark.django_db
