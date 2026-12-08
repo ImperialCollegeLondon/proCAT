@@ -314,3 +314,16 @@ def test_get_projects_active_between():
 
     # Started, not finished, but neither funded
     assert Project.objects.get(name="Great Project") not in projects
+
+
+@pytest.mark.usefixtures("fundings_list", "projects_list")
+def test_get_projects_active_between_includes_both_ends():
+    """Projects starting on the last day or ending on the first day are included."""
+    # Vaxin7 ends and Vaxin8 starts on 2025-05-05
+    day = dt.date(2025, 5, 5)
+    assert Project.objects.get(name="Vaxin7") in get_projects_active_between(
+        day, day + dt.timedelta(days=30)
+    )
+    assert Project.objects.get(name="Vaxin8") in get_projects_active_between(
+        day - dt.timedelta(days=30), day
+    )

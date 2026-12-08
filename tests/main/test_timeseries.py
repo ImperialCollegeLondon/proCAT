@@ -166,6 +166,28 @@ def test_get_effort_timeseries_status_filter(
 
 
 @pytest.mark.django_db
+def test_effort_timeseries_includes_project_starting_on_last_day(department, user):
+    """A project starting the last day of the (closed) window is part of it."""
+    from main import models, timeseries
+
+    plot_start, plot_end = timezone.now(), timezone.now() + timedelta(7)
+    models.Project.objects.create(
+        name="Starts on the last day",
+        department=department,
+        lead=user,
+        status="Active",
+        start_date=plot_end.date(),
+        end_date=plot_end.date() + timedelta(14),
+    )
+
+    # With no projects overlapping the window, nothing to sum over and the result is
+    # not a series, so getting one means the project has been picked up.
+    ts = timeseries.get_effort_timeseries(plot_start, plot_end)
+    assert isinstance(ts, pd.Series)
+    assert ts.index[-1].date() == plot_end.date()
+
+
+@pytest.mark.django_db
 def test_get_team_members_timeseries(user, django_user_model):
     """Test the get_team_members_timeseries function."""
     from main import models, timeseries
