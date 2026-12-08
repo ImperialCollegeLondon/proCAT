@@ -796,6 +796,32 @@ class TestProject:
         assert (past == 0.0).all()
         assert (future > 0.0).all()
 
+    @pytest.mark.django_db
+    def test_excess_fte_conserves_the_excess_days(self, project_mid):
+        """The excess FTE, summed over the days it is applied, gives the excess days."""
+        from main import models
+        from main.utils import fte_to_days
+
+        timerange = make_timerange(
+            start_date=project_mid.start_date, end_date=project_mid.end_date
+        )
+        models.ProjectPhase.from_days(
+            days=project_mid.total_effort,
+            start_date=project_mid.start_date,
+            end_date=project_mid.end_date,
+            project=project_mid,
+        )
+        expected_left = sum(p.expected_days_left for p in project_mid.phases.all())
+        excess_days = max(project_mid.days_left[0] - expected_left, 0)
+        assert excess_days > 0
+
+        result = project_mid._excess_fte(timerange)
+
+        # One FTE over a day is worth `fte_to_days` of a one day long period
+        today = timezone.now().date()
+        one_day = fte_to_days(today, today + timedelta(days=1), 1.0)
+        assert result.sum() * one_day == pytest.approx(excess_days)
+
 
 def make_timerange(
     start_date: datetime | None = None, end_date: datetime | None = None

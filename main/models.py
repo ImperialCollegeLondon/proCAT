@@ -596,7 +596,10 @@ class Project(Warning, models.Model):
         # Period to use them
         now = timezone.now()
 
-        # Actual excess full time equivalent needed to use those days over the time left
+        # Actual excess full time equivalent needed to use those days over the time
+        # left. The excess is applied from tomorrow up to `end_date`, both included
+        # (`now` is past today's midnight), i.e. `end_date - today` days, hence no
+        # `+ 1` here.
         excess_fte = days_to_fte(now.date(), self.end_date, excess_left)
         output.loc[now : pd.Timestamp(self.end_date, tz=settings.TZ)] = excess_fte
 
