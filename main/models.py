@@ -1141,7 +1141,12 @@ class TimeEntry(models.Model):
 
 
 class FullTimeEquivalent(models.Model):
-    """Full-time-equivalent model for user and projects."""
+    """Full-time-equivalent model for user and projects.
+
+    `start_date` and `end_date` define a closed range: both days are part of the
+    period. Functions expecting half-open ranges (e.g. `days_to_fte`) need
+    `end_date + timedelta(days=1)`.
+    """
 
     class Meta:
         """Model metadata."""

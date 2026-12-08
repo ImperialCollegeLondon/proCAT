@@ -288,6 +288,9 @@ def format_currency(value: float) -> str:
 def days_to_fte(start_date: date, end_date: date, days: float) -> float:
     """Convert a number of days of effort into an FTE value over a date range.
 
+    The range is half-open: `end_date` is **not** part of the period. For closed
+    ranges (e.g. those of a `ProjectPhase`), pass `end_date + timedelta(days=1)`.
+
     The period is measured in seconds internally, so fractional days (e.g. if
     `start_date`/`end_date` are datetimes with a time component) are handled
     correctly.
@@ -308,6 +311,9 @@ def days_to_fte(start_date: date, end_date: date, days: float) -> float:
 
 def fte_to_days(start_date: date, end_date: date, fte: float) -> float:
     """Convert an FTE value over a date range into a number of days of effort.
+
+    The range is half-open: `end_date` is **not** part of the period. For closed
+    ranges (e.g. those of a `ProjectPhase`), pass `end_date + timedelta(days=1)`.
 
     The period is measured in seconds internally, so fractional days (e.g. if
     `start_date`/`end_date` are datetimes with a time component) are handled
