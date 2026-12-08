@@ -396,6 +396,30 @@ def test_get_cost_recovery_timeseries(department, user, analysis_code, funding_b
 
 
 @pytest.mark.django_db
+def test_get_cost_recovery_timeseries_includes_last_day_of_month(user, project):
+    """Time entries logged on the last day of the month are counted."""
+    from main import models, timeseries, utils
+
+    today = timezone.now().date()
+    end_last_month = today.replace(day=1) - timedelta(days=1)
+    start_last_month = end_last_month.replace(day=1)
+
+    models.TimeEntry.objects.create(
+        user=user,
+        project=project,
+        start_time=datetime.combine(end_last_month, time(hour=9), tzinfo=settings.TZ),
+        end_time=datetime.combine(end_last_month, time(hour=16), tzinfo=settings.TZ),
+    )  # 7 hours on the last day of the month, 1 day
+
+    dates = utils.get_month_dates_for_previous_years()
+    ts, _ = timeseries.get_cost_recovery_timeseries(dates)
+
+    n_days = round((pd.Timestamp(start_last_month).days_in_month / 365) * 220)
+    n_bdays = len(pd.bdate_range(start_last_month, end_last_month))
+    assert ts.sum() == pytest.approx(n_bdays * 1 / n_days)
+
+
+@pytest.mark.django_db
 def test_get_cost_recovery_timeseries_equal_to_num_people(
     department, user, analysis_code, funding_body
 ):

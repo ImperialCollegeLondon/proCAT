@@ -312,9 +312,12 @@ def get_cost_recovery_timeseries(
         monthly_totals.append(float(monthly_total) if monthly_total else 0.0)
 
         # calculate the total time entries for the month, and work out the time logged
-        # (recovered) per day across all projects
+        # (recovered) per day across all projects. `month[1]` is the last day of the
+        # month and must be included, so entries are taken up to the following midnight.
         start_time = datetime.combine(month[0], time(0, 0), tzinfo=settings.TZ)
-        end_time = datetime.combine(month[1], time(0, 0), tzinfo=settings.TZ)
+        end_time = datetime.combine(
+            month[1] + timedelta(days=1), time(0, 0), tzinfo=settings.TZ
+        )
         entries = (
             models.TimeEntry.objects.filter(
                 start_time__gte=start_time, start_time__lt=end_time
