@@ -169,7 +169,8 @@ def get_projects_active_between(from_date: date, to_date: date) -> list[models.P
 
     Args:
         from_date: A datetime.date marking the start of the search interval.
-        to_date: A datetime.date marking the end of the search interval.
+        to_date: A datetime.date marking the end of the search interval. Both ends are
+            included.
 
     Returns:
         The list of projects under active development within the time interval.
@@ -182,7 +183,7 @@ def get_projects_active_between(from_date: date, to_date: date) -> list[models.P
             funding_body=none_funding_body
         ).filter(
             project__status__in=["Active", "Maintenance", "Finished"],
-            project__start_date__lt=to_date,
+            project__start_date__lte=to_date,
             project__end_date__gte=from_date,
         )
     ]

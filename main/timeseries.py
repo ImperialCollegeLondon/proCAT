@@ -119,7 +119,7 @@ def get_effort_timeseries(
     # filter Projects to ensure dates exist and overlap with timeseries dates
     projects = list(
         models.Project.objects.filter(
-            start_date__lt=end_date.date(),
+            start_date__lte=end_date.date(),
             end_date__gte=start_date.date(),
             start_date__isnull=False,
             end_date__isnull=False,
@@ -150,7 +150,7 @@ def get_internal_effort_timeseries(
     # filter Projects to ensure dates exist and overlap with timeseries dates
     projects = list(
         models.Project.objects.filter(
-            start_date__lt=end_date.date(),
+            start_date__lte=end_date.date(),
             end_date__gte=start_date.date(),
             start_date__isnull=False,
             end_date__isnull=False,
