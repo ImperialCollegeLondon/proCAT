@@ -349,9 +349,9 @@ def create_team_capacity_plot(
 ) -> figure:
     """Create capacity plot for the team.
 
-    Includes all business days between the selected start and end date, inclusive of the
-    start date. Timeseries for the effort (separate traces depending on project status)
-    and capacity (aggregated over all users) are calculated.
+    Includes all days between the selected start and end date, both included.
+    Timeseries for the effort (separate traces depending on project status) and
+    capacity (aggregated over all users) are calculated.
 
     Args:
         capacities: pandas dataframe containing team member's capacity timeseries
@@ -409,8 +409,8 @@ def create_individual_capacity_plots(
 ) -> list[figure]:
     """Create allocation plots for each individual team member.
 
-    Includes all business days between the selected start and end date, inclusive of the
-    start date. Timeseries for the allocation and capacity are calculated.
+    Includes all days between the selected start and end date, both included.
+    Timeseries for the allocation and capacity are calculated.
 
     Args:
         capacities: pandas dataframe containing team member's capacity timeseries

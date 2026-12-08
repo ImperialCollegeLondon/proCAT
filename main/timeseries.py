@@ -1,4 +1,17 @@
-"""Timeseries for generating ProCAT plots."""
+"""Timeseries for generating ProCAT plots.
+
+Date range conventions used in this module:
+
+- Plotting windows (the `start_date` and `end_date` arguments of the `get_*_timeseries`
+  functions) are **closed**: both the first and the last day are part of the
+  timeseries. They are all built with `_plot_dates` so they share the same index.
+- Stored ranges with an explicit end (`Project`, `ProjectPhase`, `Allocation`) are
+  **closed** too, consistently with how users enter them.
+- A `Capacity` only has a start date and applies until the start of the next one, so
+  its effective range is **half-open**. Otherwise, the day when a capacity takes over
+  from the previous one would be counted twice.
+- Ranges over timestamps (e.g. time entries within a month) must be half-open.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +36,31 @@ from . import models
 User = get_user_model()
 
 
+def _plot_dates(
+    start_date: datetime, end_date: datetime, business: bool = False
+) -> pd.DatetimeIndex:
+    """Get the dates of a plotting window, including both the first and last day.
+
+    All the timeseries of a plot must be built on top of this function, so they have
+    the same index.
+
+    Args:
+        start_date: datetime object representing the start of the plotting period
+        end_date: datetime object representing the end of the plotting period
+        business: whether to keep only business days.
+
+    Returns:
+        A timezone aware index with one entry per day between the start and end date,
+        both included.
+    """
+    make_range = pd.bdate_range if business else pd.date_range
+    return make_range(
+        pd.Timestamp(start_date.date()),
+        pd.Timestamp(end_date.date()),
+        tz=settings.TIME_ZONE,
+    )
+
+
 def update_timeseries(
     timeseries: pd.Series[float],
     object: models.Project | models.Capacity,
@@ -32,6 +70,10 @@ def update_timeseries(
 
     The dates for the Model are used to index the timeseries. The value added is
     specified by the attr_name.
+
+    The end date of the object is excluded: it is the date when the next object takes
+    over (see `get_team_members_timeseries`), so including it would count that day
+    twice.
 
     TODO: For advanced capacity planning, keep separate Project and User timeseries
     so these can be plotted individually.
@@ -72,9 +114,7 @@ def get_effort_timeseries(
     Returns:
         Pandas series of aggregated effort with date range as index.
     """
-    dates = pd.date_range(
-        pd.Timestamp(start_date.date()), pd.Timestamp(end_date.date()), tz=settings.TZ
-    )
+    dates = _plot_dates(start_date, end_date)
 
     # filter Projects to ensure dates exist and overlap with timeseries dates
     projects = list(
@@ -106,12 +146,7 @@ def get_internal_effort_timeseries(
     Returns:
         Pandas Series containing internal effort timeseries data.
     """
-    dates = pd.date_range(
-        pd.Timestamp(start_date),
-        pd.Timestamp(end_date),
-        inclusive="left",
-        tz=settings.TIME_ZONE,
-    )
+    dates = _plot_dates(start_date, end_date)
     # filter Projects to ensure dates exist and overlap with timeseries dates
     projects = list(
         models.Project.objects.filter(
@@ -145,12 +180,7 @@ def get_team_members_timeseries(
     Returns:
         The number of active team members with capacity above zero over the time period.
     """
-    dates = pd.bdate_range(
-        pd.Timestamp(start_date),
-        pd.Timestamp(end_date),
-        inclusive="left",
-        tz=settings.TIME_ZONE,
-    )
+    dates = _plot_dates(start_date, end_date, business=True)
 
     capacities = list(
         models.Capacity.objects.filter(start_date__lte=end_date.date(), value__gt=0)  # type: ignore [no-redef]
@@ -161,7 +191,9 @@ def get_team_members_timeseries(
                 partition_by="user__username",
             )
         )
-        .annotate(end_date=Coalesce("end_date", end_date.date()))
+        # The last capacity applies until the end of the window, included. As the end
+        # of a capacity is exclusive, we need the day after.
+        .annotate(end_date=Coalesce("end_date", end_date.date() + timedelta(days=1)))
     )
 
     # initialize timeseries
@@ -189,12 +221,7 @@ def get_capacity_timeseries(start_date: datetime, end_date: datetime) -> pd.Data
     Returns:
         Pandas series of aggregated capacities with date range as index.
     """
-    dates = pd.date_range(
-        pd.Timestamp(start_date).date(),
-        pd.Timestamp(end_date).date(),
-        inclusive="left",
-        tz=settings.TIME_ZONE,
-    )
+    dates = _plot_dates(start_date, end_date)
     capacities = pd.DataFrame(index=dates)
 
     members = User.objects.filter(groups__name="RSETeam").order_by("first_name")
@@ -222,12 +249,7 @@ def get_allocation_timeseries(
     Returns:
         Pandas series of aggregated capacities with date range as index.
     """
-    dates = pd.date_range(
-        pd.Timestamp(start_date).date(),
-        pd.Timestamp(end_date).date(),
-        inclusive="left",
-        tz=settings.TIME_ZONE,
-    )
+    dates = _plot_dates(start_date, end_date)
     allocations = {}
 
     members = User.objects.filter(groups__name="RSETeam").order_by("first_name")
