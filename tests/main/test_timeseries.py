@@ -254,6 +254,30 @@ def test_get_team_members_timeseries_handover(user):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("zero_after", [7, 28])
+def test_get_team_members_timeseries_zero_capacity_ends_previous(user, zero_after):
+    """A zero capacity ends the previous one on its start date, last day included."""
+    from main import models, timeseries
+
+    today = timezone.now().date()
+    zero_start = today + timedelta(zero_after)
+    models.Capacity.objects.create(user=user, value=0.5, start_date=today)
+    models.Capacity.objects.create(user=user, value=0, start_date=zero_start)
+
+    plot_start_date = timezone.now() - timedelta(7)
+    plot_end_date = timezone.now() + timedelta(28)
+
+    ts = timeseries.get_team_members_timeseries(plot_start_date, plot_end_date)
+    dates = ts.index.tz_localize(None)
+
+    assert all(ts[dates < pd.Timestamp(today)] == 0)
+    assert all(
+        ts[(dates >= pd.Timestamp(today)) & (dates < pd.Timestamp(zero_start))] == 1
+    )
+    assert all(ts[dates >= pd.Timestamp(zero_start)] == 0)
+
+
+@pytest.mark.django_db
 def test_get_capacity_timeseries(user):
     """Test the get_capacity_timeseries function."""
     from main import models, timeseries

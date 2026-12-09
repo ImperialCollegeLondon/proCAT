@@ -179,7 +179,9 @@ def get_team_members_timeseries(
     dates = _plot_dates(start_date, end_date)
 
     capacities = list(
-        models.Capacity.objects.filter(start_date__lte=end_date.date(), value__gt=0)  # type: ignore [no-redef]
+        # Zero-valued capacities are needed here: they end the previous capacity of the
+        # user, so they are skipped only once the effective end dates are known.
+        models.Capacity.objects.filter(start_date__lte=end_date.date())  # type: ignore [no-redef]
         .annotate(
             end_date=Window(
                 expression=Lead("start_date"),  # get start date of next capacity
@@ -198,6 +200,8 @@ def get_team_members_timeseries(
     # By setting the capacity value to 1, we are effectively counting team members
     # active in those dates.
     for capacity in capacities:
+        if capacity.value <= 0:
+            continue
         capacity.value = 1.0
         timeseries = update_timeseries(timeseries, capacity, "value")
 
