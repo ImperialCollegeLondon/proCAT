@@ -12,18 +12,21 @@ def test_update_timeseries():
     """Test the update_timeseries function."""
     from main import models, timeseries
 
-    dates = pd.bdate_range(
-        pd.Timestamp(timezone.now()),
-        pd.Timestamp(timezone.now() + timedelta(14)),
+    dates = pd.date_range(
+        pd.Timestamp(timezone.now().date()),
+        pd.Timestamp(timezone.now().date() + timedelta(14)),
         inclusive="left",
+        tz=settings.TIME_ZONE,
     )
     ts = pd.Series(0.0, index=dates)
     capacity = models.Capacity(value=0.5, start_date=timezone.now().date())
     capacity.end_date = timezone.now().date() + timedelta(7)
-    assert ts.value_counts()[0.0] == 10
+    assert ts.value_counts()[0.0] == 14
 
     ts = timeseries.update_timeseries(ts, capacity, "value")
-    assert ts.value_counts()[capacity.value] == 5
+    # The end date is excluded, weekends are included
+    assert ts.value_counts()[capacity.value] == 7
+    assert ts.value_counts()[0.0] == 7
 
 
 @pytest.mark.django_db
@@ -238,18 +241,16 @@ def test_get_team_members_timeseries_handover(user):
 
     plot_start_date = timezone.now() - timedelta(7)
     plot_end_date = timezone.now() + timedelta(28)
-    # Make sure the last day of the window is a business day, so it is in the series
-    while plot_end_date.weekday() > 4:
-        plot_end_date -= timedelta(1)
 
     ts = timeseries.get_team_members_timeseries(plot_start_date, plot_end_date)
-    dates = ts.index.tz_localize(None).normalize()
+    dates = ts.index.tz_localize(None)
 
+    # All days are included, weekends too, and both ends of the window
+    assert len(ts) == 36
     assert ts.index[-1].date() == plot_end_date.date()
     assert all(ts[dates < pd.Timestamp(today)] == 0)
     assert all(ts[dates >= pd.Timestamp(today)] == 1)
-    if handover.weekday() < 5:
-        assert ts[dates == pd.Timestamp(handover)].iloc[0] == 1
+    assert ts[dates == pd.Timestamp(handover)].iloc[0] == 1
 
 
 @pytest.mark.django_db
@@ -297,6 +298,7 @@ def test_plot_windows_are_closed_and_consistent(user, project):
     effort = timeseries.get_effort_timeseries(plot_start_date, plot_end_date)
     internal = timeseries.get_internal_effort_timeseries(plot_start_date, plot_end_date)
     capacity = timeseries.get_capacity_timeseries(plot_start_date, plot_end_date)
+    members = timeseries.get_team_members_timeseries(plot_start_date, plot_end_date)
     allocation = timeseries.get_allocation_timeseries(plot_start_date, plot_end_date)
 
     expected = pd.date_range(
@@ -307,6 +309,7 @@ def test_plot_windows_are_closed_and_consistent(user, project):
     assert allocation[str(user)].index.equals(expected)
     assert effort.index.equals(expected)
     assert internal.index.equals(expected)
+    assert members.index.equals(expected)
     assert capacity.index[-1].date() == plot_end_date.date()
 
 
@@ -387,9 +390,7 @@ def test_get_cost_recovery_timeseries(department, user, analysis_code, funding_b
     n_days = round((pd.Timestamp(start_last_month).days_in_month / 365) * 220)
     expected_value = 17.5 / 7 / n_days
     assert isinstance(ts, pd.Series)
-    assert ts.value_counts()[expected_value] == len(
-        pd.bdate_range(start=start_last_month, end=end_last_month, inclusive="both")
-    )
+    assert ts.value_counts()[expected_value] == end_last_month.day
 
     # £500 charged to funding A; £100 charged to funding B
     assert charge_totals[-1] == 600.00
@@ -415,8 +416,8 @@ def test_get_cost_recovery_timeseries_includes_last_day_of_month(user, project):
     ts, _ = timeseries.get_cost_recovery_timeseries(dates)
 
     n_days = round((pd.Timestamp(start_last_month).days_in_month / 365) * 220)
-    n_bdays = len(pd.bdate_range(start_last_month, end_last_month))
-    assert ts.sum() == pytest.approx(n_bdays * 1 / n_days)
+    # The value is assigned to every calendar day of the month
+    assert ts.sum() == pytest.approx(end_last_month.day * 1 / n_days)
 
 
 @pytest.mark.django_db
@@ -495,9 +496,7 @@ def test_get_cost_recovery_timeseries_equal_to_num_people(
     ts = timeseries.get_cost_recovery_timeseries(dates)[0]
 
     # Expected value for 2 individuals working full-time on projects would be 2.0
-    assert ts.value_counts()[2.0] == len(
-        pd.bdate_range(start_last_month, end_last_month, inclusive="both")
-    )
+    assert ts.value_counts()[2.0] == end_last_month.day
 
 
 @pytest.mark.django_db
