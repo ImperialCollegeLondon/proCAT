@@ -36,25 +36,21 @@ from . import models
 User = get_user_model()
 
 
-def _plot_dates(
-    start_date: datetime, end_date: datetime, business: bool = False
-) -> pd.DatetimeIndex:
+def _plot_dates(start_date: datetime, end_date: datetime) -> pd.DatetimeIndex:
     """Get the dates of a plotting window, including both the first and last day.
 
     All the timeseries of a plot must be built on top of this function, so they have
-    the same index.
+    the same index. All calendar days are included, weekends too.
 
     Args:
         start_date: datetime object representing the start of the plotting period
         end_date: datetime object representing the end of the plotting period
-        business: whether to keep only business days.
 
     Returns:
         A timezone aware index with one entry per day between the start and end date,
         both included.
     """
-    make_range = pd.bdate_range if business else pd.date_range
-    return make_range(
+    return pd.date_range(
         pd.Timestamp(start_date.date()),
         pd.Timestamp(end_date.date()),
         tz=settings.TIME_ZONE,
@@ -88,7 +84,7 @@ def update_timeseries(
     Returns:
         Pandas series containing updated timeseries data.
     """
-    object_dates = pd.bdate_range(
+    object_dates = pd.date_range(  # type: ignore[call-overload]
         start=object.start_date,
         end=object.end_date,  # type: ignore[union-attr]
         inclusive="left",
@@ -180,7 +176,7 @@ def get_team_members_timeseries(
     Returns:
         The number of active team members with capacity above zero over the time period.
     """
-    dates = _plot_dates(start_date, end_date, business=True)
+    dates = _plot_dates(start_date, end_date)
 
     capacities = list(
         models.Capacity.objects.filter(start_date__lte=end_date.date(), value__gt=0)  # type: ignore [no-redef]
@@ -278,7 +274,8 @@ def get_cost_recovery_timeseries(
     """Get the cost recovery timeseries for the previous year.
 
     For each month in the past year, this function aggregates all time entries and
-    divides this by the number of working days. This value is added to the time series.
+    divides this by the number of working days in the month. The resulting value (the
+    average fraction of FTE used in the month) is assigned to every day of the month.
     The total monthly charges for the month are also recorded.
 
     Args:
@@ -290,7 +287,7 @@ def get_cost_recovery_timeseries(
         Tuple of Pandas series containing cost recovery timeseries data and a list of
         monthly totals.
     """
-    date_range = pd.bdate_range(
+    date_range = pd.date_range(
         start=dates[0][0], end=dates[-1][1], inclusive="both", tz=settings.TIME_ZONE
     )
     # initialize timeseries
@@ -301,7 +298,7 @@ def get_cost_recovery_timeseries(
 
     for month in dates:
         # record charge total for the month
-        month_dates = pd.bdate_range(
+        month_dates = pd.date_range(
             start=month[0], end=month[1], inclusive="both", tz=settings.TIME_ZONE
         )
         n_working_days = round(
