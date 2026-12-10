@@ -14,7 +14,14 @@ from main.analytics import (
     get_project_count_per_funding_body,
     get_projects_active_between,
 )
-from main.models import AnalysisCode, Department, Funding, FundingBody, Project
+from main.models import (
+    NONE_FUNDING_BODY_NAME,
+    AnalysisCode,
+    Department,
+    Funding,
+    FundingBody,
+    Project,
+)
 
 
 @pytest.fixture
@@ -264,7 +271,7 @@ def test_get_project_count_per_funding_body(
     proj_per_funder = get_project_count_per_funding_body(projects_list)
 
     assert proj_per_funder["MathsProjectFunder55"] == 1
-    assert proj_per_funder["Internal"] == 1
+    assert proj_per_funder[NONE_FUNDING_BODY_NAME] == 1
     assert proj_per_funder["MedFunds"] == 3
     assert proj_per_funder["SecretTechOrg"] == 1
     assert proj_per_funder["Picotechnology Research Centre"] == 1
@@ -277,7 +284,7 @@ def test_get_funding_per_funding_body(
     fund_per_funder = get_funding_per_funding_body(projects_list)
 
     assert fund_per_funder["MathsProjectFunder55"] == 12.34
-    assert fund_per_funder["Internal"] == 23.45
+    assert fund_per_funder[NONE_FUNDING_BODY_NAME] == 23.45
     assert fund_per_funder["MedFunds"] == 34.56 + 45.67 + 56.78
     assert fund_per_funder["SecretTechOrg"] == 67.89
     assert fund_per_funder["Picotechnology Research Centre"] == 78.90
