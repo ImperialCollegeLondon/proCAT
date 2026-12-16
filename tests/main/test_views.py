@@ -806,7 +806,7 @@ class TestCostRecoveryView(LoginRequiredMixin, TemplateOkMixin):
         assert "<div" in response.context["div"]
         assert response.context["bokeh_version"] == bokeh.__version__
 
-    def test_form_valid(self, user):
+    def test_form_valid(self, admin_user):
         """Tests the form_valid method.
 
         Tests that when the form is submitted, a CSV file is generated for download.
@@ -822,10 +822,17 @@ class TestCostRecoveryView(LoginRequiredMixin, TemplateOkMixin):
                 "month": month,
             },
         )
-        request.user = user
+        request.user = admin_user
         response = views.CostRecoveryView.as_view()(request)
         assert response.headers["Content-Type"] == "text/csv"
         assert f"charges_report_{month}-{year}.csv" in response["Content-Disposition"]
+
+    @patch("main.views.report.create_charges_report_for_download")
+    def test_post_forbidden_for_non_superuser(self, mock_report, auth_client):
+        """Users who can see the page but are not superusers cannot get the report."""
+        response = auth_client.post(self._get_url(), {"year": 2025, "month": 7})
+        assert response.status_code == HTTPStatus.FORBIDDEN
+        mock_report.assert_not_called()
 
 
 class TestIndexView(TemplateOkMixin):
