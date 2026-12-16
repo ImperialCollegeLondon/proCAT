@@ -1,5 +1,33 @@
 {% extends "admin/change_list.html" %}
 
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    /* Make the sync button look like the admin's object-tools links. */
+    .object-tools .sync-timesheets-button {
+      display: block;
+      float: left;
+      padding: 3px 12px;
+      border: none;
+      border-radius: 15px;
+      background: var(--object-tools-bg);
+      color: var(--object-tools-fg);
+      font-family: inherit;
+      font-weight: 400;
+      font-size: 0.6875rem;
+      line-height: inherit;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+
+    .object-tools .sync-timesheets-button:focus,
+    .object-tools .sync-timesheets-button:hover {
+      background-color: var(--object-tools-hover-bg);
+    }
+  </style>
+{% endblock extrastyle %}
+
 {% block object-tools-items %}
   {{ block.super }}
 
@@ -7,7 +35,8 @@
     <li>
       <form method="post" action="{% url 'admin:sync-timesheets' %}">
         {% csrf_token %}
-        <button type="submit" class="button">Synchronise Timesheets</button>
+        <button type="submit"
+                class="sync-timesheets-button">Synchronise Timesheets</button>
       </form>
     </li>
   {% endif %}
