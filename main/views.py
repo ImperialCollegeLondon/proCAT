@@ -147,6 +147,7 @@ class CostRecoveryView(LoginRequiredMixin, PermissionRequiredMixin, FormView):  
         layout = plots.create_cost_recovery_layout()
         context.update(plots.html_components_from_plot(layout))
         context["bokeh_version"] = bokeh.__version__
+        context["can_download_report"] = self.request.user.is_superuser
         return context
 
 

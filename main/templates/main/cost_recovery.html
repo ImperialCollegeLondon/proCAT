@@ -34,7 +34,7 @@
           <h6>Download charges report</h6>
           {% csrf_token %}
           {% bootstrap_form form layout="horizontal" %}
-          {% if user.is_superuser %}
+          {% if can_download_report %}
             {% bootstrap_button button_type="submit" content="Download CSV" %}
           {% endif %}
         </form>

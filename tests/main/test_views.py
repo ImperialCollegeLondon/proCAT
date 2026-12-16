@@ -834,6 +834,18 @@ class TestCostRecoveryView(LoginRequiredMixin, TemplateOkMixin):
         assert response.status_code == HTTPStatus.FORBIDDEN
         mock_report.assert_not_called()
 
+    def test_download_button_hidden_from_non_superuser(self, auth_client):
+        """Users who are not superusers do not see the download button."""
+        response = auth_client.get(self._get_url())
+        assert response.context["can_download_report"] is False
+        assert "Download CSV" not in response.content.decode()
+
+    def test_download_button_shown_to_superuser(self, admin_client):
+        """Superusers see the download button."""
+        response = admin_client.get(self._get_url())
+        assert response.context["can_download_report"] is True
+        assert "Download CSV" in response.content.decode()
+
 
 class TestIndexView(TemplateOkMixin):
     """Test suite for the Index view."""
