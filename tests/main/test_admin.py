@@ -82,3 +82,33 @@ class TestSyncTimesheetsView:
         msgs = list(get_messages(response.wsgi_request))
         assert [str(m) for m in msgs] == ["Issue 1\nIssue 2"]
         assert msgs[0].level_tag == "error"
+
+
+@pytest.mark.django_db
+class TestTimeEntryChangelist:
+    """Tests for the sync button in the TimeEntry admin changelist."""
+
+    @property
+    def _url(self):
+        return reverse("admin:main_timeentry_changelist")
+
+    _button = "Synchronise Timesheets"
+
+    def test_button_shown_to_superuser(self, admin_client):
+        """Superusers see the sync button, as a POST form."""
+        response = admin_client.get(self._url)
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["can_sync_timesheets"] is True
+        content = response.content.decode()
+        assert self._button in content
+        assert (
+            f'<form method="post" action="{reverse("admin:sync-timesheets")}">'
+            in content
+        )
+
+    def test_button_hidden_from_staff_non_superuser(self, staff_client):
+        """Staff users who are not superusers do not see the sync button."""
+        response = staff_client.get(self._url)
+        assert response.status_code == HTTPStatus.OK
+        assert response.context["can_sync_timesheets"] is False
+        assert self._button not in response.content.decode()

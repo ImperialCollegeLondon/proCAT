@@ -1,5 +1,7 @@
 """Admin module for the main app."""
 
+from typing import Any
+
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
@@ -116,6 +118,18 @@ class TimeEntryAdmin(admin.ModelAdmin):  # type: ignore [type-arg]
             )
         ]
         return custom_urls + urls
+
+    def changelist_view(  # type: ignore [explicit-any]
+        self,
+        request: HttpRequest,
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
+        """Add whether the user can synchronise timesheets to the context."""
+        extra_context = {
+            **(extra_context or {}),
+            "can_sync_timesheets": request.user.is_superuser,
+        }
+        return super().changelist_view(request, extra_context)
 
     @method_decorator(require_POST)
     def sync_time_entries_view(self, request: HttpRequest) -> HttpResponse:
