@@ -8,8 +8,6 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import URLPattern, path, reverse
-from django.utils.decorators import method_decorator
-from django.views.decorators.http import require_POST
 from rangefilter.filters import DateRangeQuickSelectListFilterBuilder
 
 from .models import (
@@ -131,12 +129,11 @@ class TimeEntryAdmin(admin.ModelAdmin):  # type: ignore [type-arg]
         }
         return super().changelist_view(request, extra_context)
 
-    @method_decorator(require_POST)
     def sync_time_entries_view(self, request: HttpRequest) -> HttpResponse:
         """Forces a synchronisation of timesheets.
 
-        Only superusers can trigger it, and only via POST, as it calls the time
-        tracking tool's API and creates, updates and deletes `TimeEntry` records.
+        Only superusers can trigger it, as it calls the time tracking tool's API
+        and creates, updates and deletes `TimeEntry` records.
         """
         if not request.user.is_superuser:
             raise PermissionDenied

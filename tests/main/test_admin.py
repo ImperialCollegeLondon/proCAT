@@ -33,41 +33,27 @@ class TestSyncTimesheetsView:
 
     def test_anonymous_redirected_to_login(self, mock_sync, client):
         """Anonymous users are sent to the admin login and nothing is synced."""
-        response = client.post(self._url)
+        response = client.get(self._url)
         assert response.status_code == HTTPStatus.FOUND
         assert response.url.startswith(reverse("admin:login"))
         mock_sync.assert_not_called()
 
     def test_non_staff_redirected_to_login(self, mock_sync, auth_client):
         """Users without staff status are sent to the admin login."""
-        response = auth_client.post(self._url)
+        response = auth_client.get(self._url)
         assert response.status_code == HTTPStatus.FOUND
         assert response.url.startswith(reverse("admin:login"))
         mock_sync.assert_not_called()
 
     def test_staff_non_superuser_forbidden(self, mock_sync, staff_client):
         """Staff users who are not superusers cannot trigger the sync."""
-        response = staff_client.post(self._url)
-        assert response.status_code == HTTPStatus.FORBIDDEN
-        mock_sync.assert_not_called()
-
-    def test_get_not_allowed(self, mock_sync, admin_client):
-        """The sync cannot be triggered with a GET request."""
-        response = admin_client.get(self._url)
-        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
-        mock_sync.assert_not_called()
-
-    def test_post_without_csrf_token_rejected(self, mock_sync, admin_user):
-        """The sync is CSRF protected."""
-        client = Client(enforce_csrf_checks=True)
-        client.force_login(admin_user)
-        response = client.post(self._url)
+        response = staff_client.get(self._url)
         assert response.status_code == HTTPStatus.FORBIDDEN
         mock_sync.assert_not_called()
 
     def test_superuser_success(self, mock_sync, admin_client):
         """Superusers can sync, and are told it went well."""
-        response = admin_client.post(self._url)
+        response = admin_client.get(self._url)
         assert response.status_code == HTTPStatus.FOUND
         assert response.url == reverse("admin:main_timeentry_changelist")
         mock_sync.assert_called_once()
@@ -77,7 +63,7 @@ class TestSyncTimesheetsView:
     def test_superuser_with_issues(self, mock_sync, admin_client):
         """Issues found during the sync are reported as an error message."""
         mock_sync.return_value = ["Issue 1", "Issue 2"]
-        response = admin_client.post(self._url)
+        response = admin_client.get(self._url)
         assert response.status_code == HTTPStatus.FOUND
         msgs = list(get_messages(response.wsgi_request))
         assert [str(m) for m in msgs] == ["Issue 1\nIssue 2"]
@@ -95,16 +81,13 @@ class TestTimeEntryChangelist:
     _button = "Synchronise Timesheets"
 
     def test_button_shown_to_superuser(self, admin_client):
-        """Superusers see the sync button, as a POST form."""
+        """Superusers see the sync button."""
         response = admin_client.get(self._url)
         assert response.status_code == HTTPStatus.OK
         assert response.context["can_sync_timesheets"] is True
         content = response.content.decode()
         assert self._button in content
-        assert (
-            f'<form method="post" action="{reverse("admin:sync-timesheets")}">'
-            in content
-        )
+        assert f'href="{reverse("admin:sync-timesheets")}"' in content
 
     def test_button_hidden_from_staff_non_superuser(self, staff_client):
         """Staff users who are not superusers do not see the sync button."""
