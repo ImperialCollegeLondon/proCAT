@@ -3,6 +3,11 @@
 {% block object-tools-items %}
   {{ block.super }}
 
-  <a class="button" href="{% url 'admin:sync-timesheets' %}">Synchronise Timesheets</a>
+  <li>
+    <form method="post" action="{% url 'admin:sync-timesheets' %}">
+      {% csrf_token %}
+      <button type="submit" class="button">Synchronise Timesheets</button>
+    </form>
+  </li>
 
 {% endblock object-tools-items %}
