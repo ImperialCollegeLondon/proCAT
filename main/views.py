@@ -4,6 +4,7 @@ from typing import Any
 
 import bokeh
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.forms import Form, ModelForm
 from django.http import HttpRequest, HttpResponse
@@ -116,11 +117,22 @@ class CapacityPlanningView(LoginRequiredMixin, PermissionRequiredMixin, Template
 
 
 class CostRecoveryView(LoginRequiredMixin, PermissionRequiredMixin, FormView):  # type: ignore [type-arg]
-    """View that renders the Cost Recovery page."""
+    """View that renders the Cost Recovery page.
+
+    Anyone with `main.view_project` can see the page, but only superusers can
+    generate the charges report, as doing so re-creates the draft `MonthlyCharge`
+    records for the requested month.
+    """
 
     template_name = "main/cost_recovery.html"
     permission_required = "main.view_project"
     form_class = forms.CostRecoveryForm
+
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:  # type: ignore [explicit-any]
+        """Only allow superusers to generate the charges report."""
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return super().post(request, *args, **kwargs)
 
     def form_valid(self, form: Form) -> HttpResponse:
         """Generate csv using the dates provided in the form."""
