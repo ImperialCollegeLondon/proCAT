@@ -1,7 +1,10 @@
 """Admin module for the main app."""
 
+from typing import Any
+
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import URLPattern, path, reverse
@@ -108,14 +111,33 @@ class TimeEntryAdmin(admin.ModelAdmin):  # type: ignore [type-arg]
         custom_urls = [
             path(
                 "sync_timesheets/",
-                self.sync_time_entries_view,
+                self.admin_site.admin_view(self.sync_time_entries_view),
                 name="sync-timesheets",
             )
         ]
         return custom_urls + urls
 
+    def changelist_view(  # type: ignore [explicit-any]
+        self,
+        request: HttpRequest,
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
+        """Add whether the user can synchronise timesheets to the context."""
+        extra_context = {
+            **(extra_context or {}),
+            "can_sync_timesheets": request.user.is_superuser,
+        }
+        return super().changelist_view(request, extra_context)
+
     def sync_time_entries_view(self, request: HttpRequest) -> HttpResponse:
-        """Forces a synchronisation of timesheets."""
+        """Forces a synchronisation of timesheets.
+
+        Only superusers can trigger it, as it calls the time tracking tool's API
+        and creates, updates and deletes `TimeEntry` records.
+        """
+        if not request.user.is_superuser:
+            raise PermissionDenied
+
         issues = sync_timesheets()
         if not issues:
             self.message_user(request, "Synchronisation completed successfully!")

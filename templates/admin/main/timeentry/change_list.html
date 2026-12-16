@@ -3,6 +3,10 @@
 {% block object-tools-items %}
   {{ block.super }}
 
-  <a class="button" href="{% url 'admin:sync-timesheets' %}">Synchronise Timesheets</a>
+  {% if can_sync_timesheets %}
+    <li>
+      <a href="{% url 'admin:sync-timesheets' %}">Synchronise Timesheets</a>
+    </li>
+  {% endif %}
 
 {% endblock object-tools-items %}
